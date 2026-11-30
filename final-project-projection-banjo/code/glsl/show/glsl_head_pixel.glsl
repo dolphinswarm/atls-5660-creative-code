@@ -258,7 +258,7 @@ float clockMinutes(float b) {
 }
 
 float dialRadius(float b, float audio) {
-    float r = 0.78;
+    float r = 0.95;                                                     // same size as the test pattern's rim ring
     r -= 0.05 * win(b, 14.0, 14.6, 15.4, 16.0);                         // "stays inside": tighten
     r -= 0.07 * audio * win(b, 32.0, 32.5, 39.5, 40.0);                 // chorus 1: bite down on each hum
     r = mix(r, 1.08, smoothstep(72.0, 72.4, b) * (1.0 - step(88.0, b)));  // first "ahh": the circle breaks
@@ -299,7 +299,7 @@ vec3 ledLayer(vec2 q, float b, float t) {
     for (int k = 0; k < 9; k++) {
         float on = smoothstep(0.0, 0.25, b - (8.0 + float(k) * 0.18));
         float ang = radians(-60.0 + 15.0 * float(k));
-        vec2 pos = 0.9 * vec2(sin(ang), cos(ang));
+        vec2 pos = 0.70 * vec2(sin(ang), cos(ang));                    // inside the hour ticks
         float d = length(q - pos);
         float tw = 0.8 + 0.2 * sin(t * 1.7 + float(k) * 2.1);
         c += vec3(0.6, 0.2, 1.0) * on * tw * ((1.0 - smoothstep(0.015, 0.024, d)) + 0.35 * exp(-d * 30.0));
@@ -427,11 +427,11 @@ vec3 sceneSong(vec2 q, float t) {
     float mW = win(b, 20.0, 20.1, 33.0, 35.0);
     if (mW > 0.0) c += mapLayer(q, R, b, t, ink) * mW * inDial;
 
-    // V2b: margins full of maybes, scribbled until they blur
+    // V2b: margins full of maybes, scribbled until they blur (inside the dial; no outer band)
     float sW = win(b, 24.0, 24.1, 33.0, 36.0);
     if (sW > 0.0) {
         float m = scribbleMask(q, smoothstep(24.0, 27.5, b), smoothstep(26.0, 31.5, b));
-        c += ink * 0.55 * m * sW * smoothstep(R, R + 0.03, r);
+        c += ink * 0.35 * m * sW * inDial;
     }
 
     // chorus 1: fire held inside the dial, audio capped

@@ -366,7 +366,7 @@ PEDALS[3] = PedalCycle
 # Return B (small reverb) is the always-on layer and isn't touched. Turning the send off
 # (not the reverb) lets the tail ring out naturally. Levels are Ableton send values (0..1).
 BIG_REVERB_SEND = 0           # Return A
-BIG_REVERB_ON = {'1-Audio': 0.75, 'Banjo': 0.75, 'Electric Piano': 0.75, '9-Audio': 1.0}
+BIG_REVERB_ON = {'🪕Banjo Mic': 1.0, '🎤Vocal Mic': 1.0}   # Ableton track names (exact, emoji included)
 
 
 def SetBigReverb(on):
