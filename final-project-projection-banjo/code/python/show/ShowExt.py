@@ -207,6 +207,11 @@ class ShowExt:
         c = self._cam()[2]
         c.cook(force=True)          # nothing downstream, so it doesn't cook by itself
         a = c.numpyArray(delayed=False)
+        for _ in range(3):          # first grab can be a 128x128 placeholder; retry for the real frame
+            if a.shape[0] == c.height and a.shape[1] == c.width:
+                break
+            c.cook(force=True)
+            a = c.numpyArray(delayed=False)
         return a[..., :3].mean(axis=2).astype(np.float32)
 
     def Autocal(self):

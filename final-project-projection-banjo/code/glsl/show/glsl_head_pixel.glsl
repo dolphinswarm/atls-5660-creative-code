@@ -22,7 +22,7 @@ uniform vec4 uB;      // .w = video zoom (1 = cover-fit, >1 = zoom in)
 uniform vec4 uC;      // .w = pick hit (jumps on each attack, decays ~0.2 s)
 uniform vec3 uD;
 uniform vec3 uE;
-uniform vec4 uF;      // .x = song bar
+uniform vec4 uF;      // .x = song bar, .y = song clock size, .zw = song clock offset (head units)
 
 out vec4 fragColor;
 
@@ -384,6 +384,9 @@ vec3 moonLayer(vec2 q, float b, float t) {
 }
 
 vec3 sceneSong(vec2 q, float t) {
+    // Song page Clock Size / Offset (uF.y, uF.zw): scale and shift the whole song picture on the head
+    float sc = uF.y > 0.0 ? uF.y : 1.0;
+    q = (q - uF.zw) / sc;
     float b = clamp(uF.x, 0.0, 95.999);
     float audio = clamp(uB.y, 0.0, 1.0);
     float r = length(q);

@@ -64,7 +64,49 @@ def _ableton_bar(now):
 		_abl['raw'], _abl['t'] = beats, now
 	if a['play'] > 0.5:
 		beats += min((now - _abl['t']) * tempo / 60.0, 1.0)   # run ahead at most a beat
-	return beats / bpb - float(_show().par.Songoffset.eval())
+	bar = beats / bpb
+	m = _locator_map(bpb)
+	if m is None:                                             # no usable locators: plain offset
+		return bar - float(_show().par.Songoffset.eval())
+	return _warp(bar, m)
+
+
+# --- Ableton locators are the source of truth for the song's form ---
+# The shader's picture is laid out on a fixed 96-bar "design" timeline (SECTIONS).
+# Each Ableton locator, in order, marks the start of one of these design anchors, and
+# the song's end marks design bar 96. In between, the bar is stretched linearly, so a
+# section that's longer in Ableton plays its visuals slower, and a shorter one faster.
+# Bars before the first locator (count-in) stay at design bar 0.
+#   locator:  Intro  V1  int  V2  int  Ch1  int  V3  int(dawn)  V4  int  Final  Outro  [End]
+ANCHORS = [0, 8, 16, 20, 28, 32, 40, 48, 56, 60, 68, 72, 88]
+OUTRO_BARS = 8.0
+
+
+def _locator_map(bpb):
+	"""[(ableton_bar, design_bar), ...] from the Ableton locators, or None if they don't
+	match ANCHORS. An extra last locator named 'End' marks the end; otherwise the outro is
+	OUTRO_BARS long (Ableton's song length grows while the transport runs, so it can't)."""
+	song = parent.Project.op('tdAbletonPackage/abletonSong1')
+	t = song.op('cuePointTable')
+	locs = sorted((float(t[i, 1]) / bpb, t[i, 2].val) for i in range(t.numRows))
+	end = None
+	if locs and locs[-1][1].strip().lower() == 'end':
+		end = locs.pop()[0]
+	if len(locs) != len(ANCHORS):
+		return None
+	if end is None:
+		end = locs[-1][0] + OUTRO_BARS
+	pts = [(b, d) for (b, _), d in zip(locs, ANCHORS)] + [(max(end, locs[-1][0] + 1.0), END_BAR)]
+	return pts
+
+
+def _warp(bar, pts):
+	if bar <= pts[0][0]:
+		return 0.0
+	for (b0, d0), (b1, d1) in zip(pts, pts[1:]):
+		if bar < b1:
+			return d0 + (bar - b0) / (b1 - b0) * (d1 - d0)
+	return END_BAR
 
 
 def _synced():
@@ -116,8 +158,13 @@ def Bar():
 def Status():
 	st = _state()
 	b = Bar()
-	mode = 'Ableton' if st['mode'] == 'follow' else st['mode']
-	return '%s | bar %d of 96 | %s' % (mode, int(b) + 1, SECTIONS[SectionAt(b)][1])
+	label = SECTIONS[SectionAt(b)][1]
+	if st['mode'] == 'follow':
+		a = op('null_ableton')
+		bpb = float(a['signature_numerator']) or 4.0
+		how = 'locators' if _locator_map(bpb) else 'NO LOCATOR MATCH (offset only)'
+		return 'Ableton bar %d (%s) | %s' % (int(float(a['time']) / bpb) + 1, how, label)
+	return '%s | bar %d of 96 | %s' % (st['mode'], int(b) + 1, label)
 
 
 def _ensure_scene(pick):
