@@ -10,6 +10,12 @@
 # Play From Section, Loop Section, Stop, Prev / Next Section.
 # Keys (TD focused): 7 song scene, P play from top, O play from picked section,
 #   L loop picked section, S stop/freeze, J previous section, K next section.
+#
+# Ableton sync (Song page Sync = Ableton, the default): when Ableton's transport
+# starts, the song scene comes up and the bar follows Ableton's song position
+# (mode 'follow'); when it stops, the bar freezes. Ableton wins over P / L while it
+# plays. Bar offset = how many bars into the Ableton arrangement the song starts
+# (e.g. 1 if there's a one-bar count-in). chopexec_ableton calls AbletonPlay/Stop.
 
 SECTIONS = [
 	# name      label                                start  end (bars)
@@ -45,6 +51,26 @@ def _now():
 	return float(op('null_time')['t'])
 
 
+_abl = {'raw': None, 't': 0.0}
+
+
+def _ableton_bar(now):
+	"""Ableton song position in bars, smoothed between TDAbleton updates."""
+	a = op('null_ableton')
+	beats = float(a['time'])
+	bpb = float(a['signature_numerator']) or 4.0
+	tempo = float(a['tempo']) or float(_show().par.Songbpm.eval())
+	if beats != _abl['raw']:
+		_abl['raw'], _abl['t'] = beats, now
+	if a['play'] > 0.5:
+		beats += min((now - _abl['t']) * tempo / 60.0, 1.0)   # run ahead at most a beat
+	return beats / bpb - float(_show().par.Songoffset.eval())
+
+
+def _synced():
+	return _show().par.Songsync.eval() == 'ableton'
+
+
 def _bps():
 	return max(1.0, float(_show().par.Songbpm.eval())) / 240.0     # 4 beats per bar
 
@@ -77,6 +103,8 @@ def Bar():
 	"""Song position in bars. Called every frame by the Songbar par expression."""
 	now = _now()
 	st = _state()
+	if st['mode'] == 'follow':
+		return max(0.0, min(_ableton_bar(now), END_BAR - 0.001))
 	if st['mode'] == 'play':
 		return min(st['bar0'] + (now - st['t0']) * _bps(), END_BAR - 0.001)
 	if st['mode'] == 'loop':
@@ -88,7 +116,8 @@ def Bar():
 def Status():
 	st = _state()
 	b = Bar()
-	return '%s | bar %d of 96 | %s' % (st['mode'], int(b) + 1, SECTIONS[SectionAt(b)][1])
+	mode = 'Ableton' if st['mode'] == 'follow' else st['mode']
+	return '%s | bar %d of 96 | %s' % (mode, int(b) + 1, SECTIONS[SectionAt(b)][1])
 
 
 def _ensure_scene(pick):
@@ -126,8 +155,23 @@ def Stop():
 	_set_state(mode='stop', bar0=Bar())
 
 
+def AbletonPlay():
+	"""Ableton transport started: show the song scene and follow its position."""
+	if not _synced():
+		return
+	_ensure_scene(SONG_SCENE)
+	_set_state(mode='follow')
+
+
+def AbletonStop():
+	if _state()['mode'] == 'follow':
+		Stop()
+
+
 def _step(d):
 	st = _state()
+	if st['mode'] == 'follow':
+		return                                # Ableton owns the position; move it there
 	i = st['sec'] if st['mode'] == 'loop' else SectionAt(Bar())
 	i = max(0, min(len(SECTIONS) - 1, i + d))
 	if st['mode'] == 'play':
@@ -177,3 +221,53 @@ def OpenPreview():
 	with no banjo tracked; turn Preview off again before the show."""
 	_show().par.Preview = True
 	op('glsl_head').openViewer(unique=True, borders=True)
+
+
+# --- Foot pedal (M-Vave Chocolate Plus, sends Program Change 1-4 on channel 1) ---
+# midiin_pedal_callbacks calls Pedal(n). Ableton doesn't map Program Change, so TD
+# listens to the pedal and drives Ableton's transport through TDAbleton.
+#   1  play / stop          (Ableton transport; internal timer if Sync = timer)
+#   2  black on / off       (panic: Mode black <-> show)
+#   3  restart from the top
+#   4  (spare)
+
+def _abl_song():
+	return parent.Project.op('tdAbletonPackage/abletonSong1')
+
+
+def _abl_playing():
+	return op('null_ableton')['play'] > 0.5
+
+
+def PedalPlay():
+	if _synced():
+		s = _abl_song()
+		(s.par.Stop if _abl_playing() else s.par.Play).pulse()
+	elif _state()['mode'] == 'play':
+		Stop()
+	else:
+		Play()
+
+
+def PedalBlack():
+	show = _show()
+	show.par.Mode = 'show' if show.par.Mode.eval() == 'black' else 'black'
+
+
+def PedalRestart():
+	if not _synced():
+		Play(0.0)
+		return
+	s = _abl_song()
+	s.par.Stop.pulse()                                  # stop, then stop again =
+	run("args[0].par.Stop.pulse()", s, delayMilliSeconds=150)   # back to 1.1.1
+	run("args[0].par.Play.pulse()", s, delayMilliSeconds=300)
+
+
+PEDALS = {1: PedalPlay, 2: PedalBlack, 3: PedalRestart}
+
+
+def Pedal(n):
+	f = PEDALS.get(n)
+	if f:
+		f()
