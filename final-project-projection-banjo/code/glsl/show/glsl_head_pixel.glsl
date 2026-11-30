@@ -23,6 +23,7 @@ uniform vec4 uC;      // .w = pick hit (jumps on each attack, decays ~0.2 s)
 uniform vec3 uD;
 uniform vec3 uE;
 uniform vec4 uF;      // .x = song bar, .y = song clock size, .zw = song clock offset (head units)
+uniform vec4 uG;      // .x = color cycle hue (turns), .y = color cycle amount (0..1)
 
 out vec4 fragColor;
 
@@ -544,7 +545,9 @@ void main() {
     vec3 c = scene(s0, q, p, t);
     if (m > 0.001 && s1 != s0) c = mix(c, scene(s1, q, p, t), m);
 
-    c = hueShift(c, uB.x) * uA.z;
+    c = hueShift(c, uB.x);
+    if (uG.y > 0.001) c = mix(c, hueShift(c, uG.x), uG.y);   // pedal 3: color cycle
+    c *= uA.z;
     float r = length(p);
     float feather = max(uB.z, 0.002);
     float alpha = (1.0 - smoothstep(1.0 - feather, 1.0, r)) * clamp(uD.x, 0.0, 1.0);

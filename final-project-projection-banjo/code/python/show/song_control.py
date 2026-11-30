@@ -261,6 +261,8 @@ def OnPar(par):
 		Prev()
 	elif n == 'Openpreview':
 		OpenPreview()
+	elif n == 'Bigreverb':
+		SetBigReverb(par.eval())
 
 
 def OpenPreview():
@@ -274,9 +276,11 @@ def OpenPreview():
 # midiin_pedal_callbacks calls Pedal(n). Ableton doesn't map Program Change, so TD
 # listens to the pedal and drives Ableton's transport through TDAbleton.
 #   1  play / stop          (Ableton transport; internal timer if Sync = timer)
-#   2  black on / off       (panic: Mode black <-> show)
-#   3  restart from the top
-#   4  (spare)
+#   2  restart from the top
+#   3  color cycle + afterimage on / off
+#   4  big reverb (Return A sends) on / off
+# PedalBlack (Mode black <-> show) is kept below, unassigned, in case a panic button
+# is wanted later.
 
 def _abl_song():
 	return parent.Project.op('tdAbletonPackage/abletonSong1')
@@ -311,10 +315,71 @@ def PedalRestart():
 	run("args[0].par.Play.pulse()", s, delayMilliSeconds=300)
 
 
-PEDALS = {1: PedalPlay, 2: PedalBlack, 3: PedalRestart}
+PEDALS = {1: PedalPlay, 2: PedalRestart}
 
 
 def Pedal(n):
 	f = PEDALS.get(n)
 	if f:
 		f()
+
+
+# --- Color cycle + afterimage (pedal switch 3, Show page "Color Cycle" toggle) ---
+# On: the picture's hue rotates one full turn every CYCLE_BARS bars and the trails get
+# heavy. On/off eases over CYCLE_EASE seconds. glsl_head reads uG (x = hue turn,
+# y = amount); glsl_out's afterglow expression adds CycleAmt().
+CYCLE_BARS = 4.0
+CYCLE_EASE = 1.0
+CYCLE_GLOW = 0.96
+
+
+def CycleAmt():
+	show = _show()
+	on = bool(show.par.Colorcycle.eval())
+	now = _now()
+	st = show.fetch('cycle_state', None)
+	if st is None or st['on'] != on:
+		prev = st['amt'] if st else 0.0
+		st = {'on': on, 't': now, 'from': prev, 'amt': prev}
+	k = min(1.0, (now - st['t']) / CYCLE_EASE)
+	k = k * k * (3.0 - 2.0 * k)
+	st['amt'] = st['from'] + ((1.0 if on else 0.0) - st['from']) * k
+	show.store('cycle_state', st)
+	return st['amt']
+
+
+def CycleHue():
+	tempo = float(op('null_ableton')['tempo']) or float(_show().par.Songbpm.eval())
+	return (_now() * tempo / 240.0 / CYCLE_BARS) % 1.0
+
+
+def PedalCycle():
+	show = _show()
+	show.par.Colorcycle = not show.par.Colorcycle.eval()
+
+
+PEDALS[3] = PedalCycle
+
+
+# --- Big reverb on/off (pedal switch 4, Show page "Big Reverb" toggle) ---
+# Snaps the sends to Return A (the big reverb) between 0 and each track's "on" level.
+# Return B (small reverb) is the always-on layer and isn't touched. Turning the send off
+# (not the reverb) lets the tail ring out naturally. Levels are Ableton send values (0..1).
+BIG_REVERB_SEND = 0           # Return A
+BIG_REVERB_ON = {'1-Audio': 0.75, 'Banjo': 0.75, 'Electric Piano': 0.75, '9-Audio': 1.0}
+
+
+def SetBigReverb(on):
+	levels = {n: (v if on else 0.0) for n, v in BIG_REVERB_ON.items()}
+	code = ("[setattr(t.mixer_device.sends[%d], 'value', %r[t.name]) for t in SONG.tracks "
+			"if t.name in %r and len(t.mixer_device.sends) > %d]"
+			% (BIG_REVERB_SEND, levels, list(levels), BIG_REVERB_SEND))
+	parent.Project.op('tdAbletonPackage/tdAbleton').RunRemoteCode(code)
+
+
+def PedalReverb():
+	show = _show()
+	show.par.Bigreverb = not show.par.Bigreverb.eval()     # parexec_song -> SetBigReverb
+
+
+PEDALS[4] = PedalReverb
