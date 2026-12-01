@@ -161,3 +161,7 @@ __pycache__/
 # Ableton: recorded takes (large, mostly throwaways) and analysis files (regenerated)
 **/Samples/Recorded/
 *.asd
+
+# Ableton: full-song exports in the project folder (not the samples the set uses)
+final-project-projection-banjo/BanjoProjection Project/*.wav
+final-project-projection-banjo/BanjoProjection Project/*.mp3
