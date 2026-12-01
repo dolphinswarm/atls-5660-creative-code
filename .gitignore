@@ -157,3 +157,7 @@ Desktop.ini
 # Python bytecode cache
 __pycache__/
 *.pyc
+
+# Ableton: recorded takes (large, mostly throwaways) and analysis files (regenerated)
+**/Samples/Recorded/
+*.asd
