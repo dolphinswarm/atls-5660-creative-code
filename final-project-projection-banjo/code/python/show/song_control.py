@@ -51,19 +51,29 @@ def _now():
 	return float(op('null_time')['t'])
 
 
-_abl = {'raw': None, 't': 0.0}
+_abl = {'raw': None, 'est': None, 'tl': None}
 
 
 def _ableton_bar(now):
-	"""Ableton song position in bars, smoothed between TDAbleton updates."""
+	"""Ableton song position in bars, as a steady clock. TDAbleton's position updates arrive
+	unevenly, so snapping to each one made the picture stutter (and even step backwards).
+	Instead a local clock runs at Ableton's tempo on wall-clock time, and each new update
+	only nudges it 15% of the way; a jump of more than a beat (a locate) snaps straight there."""
+	import time
 	a = op('null_ableton')
-	beats = float(a['time'])
+	raw = float(a['time'])
 	bpb = float(a['signature_numerator']) or 4.0
 	tempo = float(a['tempo']) or float(_show().par.Songbpm.eval())
-	if beats != _abl['raw']:
-		_abl['raw'], _abl['t'] = beats, now
-	if a['play'] > 0.5:
-		beats += min((now - _abl['t']) * tempo / 60.0, 1.0)   # run ahead at most a beat
+	w = time.perf_counter()
+	if a['play'] < 0.5 or _abl['est'] is None or _abl['tl'] is None:
+		est = raw
+	else:
+		est = _abl['est'] + (w - _abl['tl']) * tempo / 60.0
+		if raw != _abl['raw']:
+			err = raw - est
+			est = raw if abs(err) > 1.0 else est + 0.15 * err
+	_abl['raw'], _abl['est'], _abl['tl'] = raw, est, w
+	beats = est
 	bar = beats / bpb
 	m = _locator_map(bpb)
 	if m is None:                                             # no usable locators: plain offset
