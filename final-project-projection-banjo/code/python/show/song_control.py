@@ -402,11 +402,11 @@ PEDALS[4] = PedalReverb
 # --- Pedal auto-reconnect ---------------------------------------------------------
 # If the pedal sleeps, gets unplugged or the cable is bumped, TD keeps a dead MIDI
 # connection and never reconnects. exec_frame calls MidiWatch() every frame; every
-# MIDI_WATCH_FRAMES it asks Windows whether the pedal is present, and reopens
+# MIDI_WATCH_SECONDS it asks Windows whether the pedal is present, and reopens
 # midiin_pedal when it (re)appears or when the MIDI In DAT reports an error.
 MIDI_DEVICE = 'FootCtrlPlus'
-MIDI_WATCH_FRAMES = 120          # ~2 s at 60 fps
-_midi = {'present': None}
+MIDI_WATCH_SECONDS = 2.0         # wall clock: frame numbers skip when TD drops frames
+_midi = {'present': None, 'last': 0.0}
 
 
 def _midi_present():
@@ -431,8 +431,11 @@ def ReopenPedal():
 
 
 def MidiWatch():
-	if absTime.frame % MIDI_WATCH_FRAMES:
+	import time
+	now = time.perf_counter()
+	if now - _midi['last'] < MIDI_WATCH_SECONDS:
 		return
+	_midi['last'] = now
 	try:
 		present = _midi_present()
 	except Exception:
