@@ -401,7 +401,7 @@ vec3 arrowsLayer(vec2 q, float R, float b, float t, vec3 ink, float crossed) {
         vec2 id = floor(g), f = fract(g) - 0.5;
         float h = hash(id + fl * 17.0);
         if (h > 0.62) continue;
-        float appear = 12.0 + 3.0 * hash(id + 3.3 + fl);                // scribbled in during V1b
+        float appear = 10.0 + 3.5 * hash(id + 3.3 + fl);                // scribbled in from late V1a
         float drawn = clamp((b - appear) * 2.0, 0.0, 1.0);
         if (drawn <= 0.0) continue;
         vec2 ctr = (vec2(hash(id + 1.1), hash(id + 2.2)) - 0.5) * 0.3;
@@ -497,7 +497,7 @@ vec3 sceneSong(vec2 q, float t) {
     float audio = clamp(uB.y, 0.0, 1.0);
     float r = length(q);
     // Lines only "boil" (get redrawn) where the lyrics are restless; elsewhere the pencil holds still.
-    float restless = max(max(win(b, 12.0, 12.5, 15.5, 16.5),          // V1b: arrows to nowhere
+    float restless = max(max(win(b, 10.0, 10.5, 15.5, 16.5),          // V1b: arrows to nowhere
                              win(b, 20.0, 20.5, 31.0, 32.0)),         // V2: word map, scribbles
                          win(b, 44.0, 46.0, 56.0, 57.0));              // V3: ~3 a.m.
     float fps = BOIL_FPS * (1.0 + 0.5 * win(b, 44.0, 46.0, 56.0, 57.0));
@@ -519,7 +519,7 @@ vec3 sceneSong(vec2 q, float t) {
     float inGap = (1.0 - smoothstep(gapW - 0.01, gapW, abs(q.x))) * step(0.001, gapW) * (1.0 - smoothstep(63.0, 64.0, b));
     float page = smoothstep(61.0, 64.0, b) * (1.0 - step(88.0, b));      // stays until it burns
     vec3 sun = vec3(1.0, 0.82, 0.55);
-    c += sun * (0.9 * inGap + 0.45 * page * (0.8 + 0.2 * (1.0 - r)));
+    c += sun * (0.9 * inGap + 0.32 * page * (0.8 + 0.2 * (1.0 - r)));     // page a bit dimmer so the marks read
 
     // the night picture slides apart with the curtains, then the warm dial comes back centered
     vec2 qs = q;
@@ -531,7 +531,7 @@ vec3 sceneSong(vec2 q, float t) {
     c += starLayer(qs, b, t) * baseW * inDial;
 
     // V1b: arrows to nowhere
-    float aW = win(b, 12.0, 12.5, 21.0, 23.0);
+    float aW = win(b, 10.0, 10.5, 21.0, 23.0);
     if (aW > 0.0) c += arrowsLayer(q, R, b, t, ink, 0.0) * aW * inDial;
 
     // V2a: the word map
@@ -564,9 +564,12 @@ vec3 sceneSong(vec2 q, float t) {
     // V4b: the same scribbles, lit warm and sharp; the marks block the light
     float s4 = win(b, 63.5, 64.5, 87.0, 88.0);
     if (s4 > 0.0) {
-        float m = scribbleMask(q, 1.0, 0.0);
-        float xa = arrowsLayer(q, R, 30.0, 0.0, vec3(1.0), 1.0).r;     // V1's arrows, crossed out (held still)
-        c = mix(c, c * 0.08, max(m, xa) * s4);
+        // the night's work, seen in daylight: V2's word map and V1's arrows, struck through but kept
+        float wm = clamp(mapLayer(q, R, 30.0, 0.0, vec3(1.0)).r, 0.0, 1.0);
+        float xa = arrowsLayer(q, R, 30.0, 0.0, vec3(1.0), 1.0).r;
+        float strike = sketchSeg(q, vec2(-0.75, 0.35), vec2(0.7, -0.2), 0.03, 300.0) * smoothstep(65.0, 65.6, b)
+                     + sketchSeg(q, vec2(-0.6, -0.45), vec2(0.75, 0.3), 0.03, 301.0) * smoothstep(65.8, 66.4, b);
+        c = mix(c, c * 0.06, clamp(max(max(wm, xa), strike), 0.0, 1.0) * s4);
     }
     c *= 1.0 + 0.5 * win(b, 66.5, 66.55, 66.7, 67.2);                // the hold
 
@@ -598,17 +601,17 @@ vec3 sceneSong(vec2 q, float t) {
     // Intro + V1a: the photo at 12:09, lit purple once the "sky" is plugged in at bar 8.
     // V1b: the pencil drawing scribbles in over it and the photo fades (the song moves onto the page).
     // Ending: hard cut back to the photo at 12:09 - the next night, the loop.
-    float sketchW = smoothstep(11.0, 12.5, b) * (1.0 - step(88.0, b));
-    float photoW = (1.0 - smoothstep(12.0, 13.5, b)) + step(88.0, b);
+    float sketchW = smoothstep(9.5, 11.0, b) * (1.0 - step(88.0, b));
+    float photoW = (1.0 - smoothstep(10.5, 12.5, b)) + step(88.0, b);
     c *= sketchW * mix(0.9 + 0.15 * vnoise(q * 38.0), 1.0, burned);   // paper tooth: unburned page only, fixed
     if (photoW > 0.0) {
-        float lit = smoothstep(2.0, 5.0, b) * (1.0 - step(88.0, b)) + step(88.0, b);   // purple early in the intro
-        vec3 tint = mix(vec3(0.85, 0.82, 0.9), vec3(0.72, 0.42, 1.0), lit);   // room light -> purple LEDs
+        float lit = smoothstep(1.0, 3.0, b) * (1.0 - step(88.0, b)) + step(88.0, b);   // purple early in the intro
+        vec3 tint = mix(vec3(0.85, 0.82, 0.9), vec3(0.55, 0.22, 1.0), lit);   // saturated: pale lavender read as white   // room light -> purple LEDs
         float bright = mix(0.25, 1.0, smoothstep(0.0, 3.0, b));             // eyes adjusting to the dark
         c += photoClock(q, mins) * tint * bright * photoW;
     }
 
-    c *= 1.0 - 0.9 * win(b, 36.0, 36.1, 36.9, 37.3);                 // "Not out loud"
+    c *= 1.0 - 0.55 * win(b, 36.0, 36.1, 36.9, 37.3);                // "Not out loud": a dip, not a blackout
     c *= 1.0 - smoothstep(92.0, 96.0, b);                             // last hum: fade all the way out
     return c;
 }
