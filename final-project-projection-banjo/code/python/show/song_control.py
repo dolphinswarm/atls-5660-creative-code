@@ -273,6 +273,10 @@ def OnPar(par):
 		OpenPreview()
 	elif n == 'Bigreverb':
 		SetBigReverb(par.eval())
+	elif n == 'Openscreen':
+		op('window_screen').par.winopen.pulse()
+	elif n == 'Closescreen':
+		op('window_screen').par.winclose.pulse()
 
 
 def OpenPreview():
@@ -439,3 +443,10 @@ def MidiWatch():
 		return
 	if was is False or 'Could not open' in op('midiin_pedal').warnings():
 		ReopenPedal()
+
+
+# --- Venue screen output -----------------------------------------------------------
+# glsl_screen renders the same picture as glsl_head (same shader file) but always upright
+# and always visible, so a screen behind the performer shows the big version even when
+# tracking drops. fit_screen centers it on black at 1920x1080; window_screen shows it
+# full-screen on Screen page > Display. Open/Close Screen Window pulses are handled in OnPar.
