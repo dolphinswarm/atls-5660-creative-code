@@ -1,4 +1,4 @@
-# song_control.py  - the "12:09 am" show clock (song scene = shader scene 6)
+﻿# song_control.py  - the "12:09 am" show clock (song scene = shader scene 6)
 #
 # The shader draws every section from one number: the song position in bars
 # (Show par Songbar). This module decides that number:
@@ -393,3 +393,49 @@ def PedalReverb():
 
 
 PEDALS[4] = PedalReverb
+
+
+# --- Pedal auto-reconnect ---------------------------------------------------------
+# If the pedal sleeps, gets unplugged or the cable is bumped, TD keeps a dead MIDI
+# connection and never reconnects. exec_frame calls MidiWatch() every frame; every
+# MIDI_WATCH_FRAMES it asks Windows whether the pedal is present, and reopens
+# midiin_pedal when it (re)appears or when the MIDI In DAT reports an error.
+MIDI_DEVICE = 'FootCtrlPlus'
+MIDI_WATCH_FRAMES = 120          # ~2 s at 60 fps
+_midi = {'present': None}
+
+
+def _midi_present():
+	import ctypes
+
+	class _Caps(ctypes.Structure):
+		_fields_ = [('wMid', ctypes.c_ushort), ('wPid', ctypes.c_ushort),
+					('vDriverVersion', ctypes.c_uint), ('szPname', ctypes.c_wchar * 32),
+					('dwSupport', ctypes.c_uint)]
+	w = ctypes.windll.winmm
+	for i in range(w.midiInGetNumDevs()):
+		c = _Caps()
+		if w.midiInGetDevCapsW(i, ctypes.byref(c), ctypes.sizeof(c)) == 0 and MIDI_DEVICE in c.szPname:
+			return True
+	return False
+
+
+def ReopenPedal():
+	d = op('midiin_pedal')
+	d.par.active = False
+	run("args[0].par.active = True", d, delayFrames=2)
+
+
+def MidiWatch():
+	if absTime.frame % MIDI_WATCH_FRAMES:
+		return
+	try:
+		present = _midi_present()
+	except Exception:
+		return
+	was = _midi['present']
+	_midi['present'] = present
+	if not present:
+		return
+	if was is False or 'Could not open' in op('midiin_pedal').warnings():
+		ReopenPedal()

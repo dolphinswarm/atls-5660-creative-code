@@ -246,6 +246,7 @@ float lineSeg(vec2 p, vec2 a, vec2 b, float w) {
 // Lines "boil" like hand-drawn animation: the wobble is redrawn a few times a second.
 float gBoil = 0.0;                       // set once per frame in sceneSong: floor(t * BOIL_FPS)
 const float BOIL_FPS = 6.0;
+const float SKETCH_BOLD = 1.5;          // small banjo head: everything drawn heavier
 
 // pencil tooth: graphite catches on paper grain, so strokes break up a little
 float grain(vec2 p) {
@@ -261,6 +262,7 @@ vec2 wob(vec2 p, float seed, float amt) {
 // one sketched stroke a -> b: two slightly different passes, overshooting the ends,
 // with pressure fading in and out along the stroke
 float sketchSeg(vec2 p, vec2 a, vec2 b, float w, float seed) {
+    w *= SKETCH_BOLD;
     float m = 0.0;
     vec2 dir = normalize(b - a + 1e-5), nrm = vec2(-dir.y, dir.x);
     float len = length(b - a);
@@ -281,6 +283,7 @@ float sketchSeg(vec2 p, vec2 a, vec2 b, float w, float seed) {
 
 // a sketched circle (or oval: s scales x/y), drawn as two loose loops that don't quite close
 float sketchRing(vec2 p, vec2 c, float rad, vec2 s, float w, float seed) {
+    w *= SKETCH_BOLD;
     float m = 0.0;
     for (int k = 0; k < 2; k++) {
         float sk = seed + float(k) * 5.7 + gBoil * 0.43;
@@ -394,7 +397,7 @@ vec3 arrowsLayer(vec2 q, float R, float b, float t, vec3 ink, float crossed) {
     float m = 0.0;
     for (int L = 0; L < 2; L++) {
         float fl = float(L);
-        vec2 g = q * (2.6 + fl * 0.9) + vec2(t * 0.03, -t * 0.02) * (1.0 + fl) + fl * 3.7;
+        vec2 g = q * (1.7 + fl * 0.6) + vec2(t * 0.03, -t * 0.02) * (1.0 + fl) + fl * 3.7;   // bigger arrows
         vec2 id = floor(g), f = fract(g) - 0.5;
         float h = hash(id + fl * 17.0);
         if (h > 0.62) continue;
@@ -403,7 +406,7 @@ vec3 arrowsLayer(vec2 q, float R, float b, float t, vec3 ink, float crossed) {
         if (drawn <= 0.0) continue;
         vec2 ctr = (vec2(hash(id + 1.1), hash(id + 2.2)) - 0.5) * 0.3;
         float ang = hash(id + 4.4) * TAU + 0.15 * sin(t * 0.3 + h * 20.0);
-        float len = 0.35 + 0.25 * hash(id + 5.5);
+        float len = 0.45 + 0.25 * hash(id + 5.5);
         vec2 dir = vec2(cos(ang), sin(ang));
         vec2 a = ctr - dir * len * 0.5, e = mix(a, ctr + dir * len * 0.5, drawn);
         float s = 100.0 + dot(id, vec2(7.0, 13.0)) + fl * 50.0;
@@ -415,7 +418,7 @@ vec3 arrowsLayer(vec2 q, float R, float b, float t, vec3 ink, float crossed) {
         }
     }
     m *= smoothstep(R * 0.97, R * 0.85, length(q));
-    return ink * 0.65 * m;
+    return ink * 0.9 * m;
 }
 
 // the word map: an empty bubble in the middle (the center word never gets written), six
@@ -454,7 +457,7 @@ vec3 mapLayer(vec2 q, float R, float b, float t, vec3 ink) {
             m = max(m, scrawl * 0.7 * grain(q));
         }
     }
-    return ink * 0.8 * m;
+    return ink * 1.1 * m;
 }
 
 // pencil scribbles. Seeded, so V4 brings back exactly the marks V2 made.
@@ -512,8 +515,8 @@ vec3 sceneSong(vec2 q, float t) {
 
     // V4: curtains thrown back. Light in the gap first, then the whole page (past the dial)
     float open = smoothstep(60.0, 61.5, b) * (1.0 - step(72.0, b));
-    float gapW = 0.55 * open * (1.0 - smoothstep(62.5, 63.5, b));
-    float inGap = (1.0 - smoothstep(gapW - 0.01, gapW, abs(q.x))) * step(0.001, gapW);
+    float gapW = 1.1 * smoothstep(60.0, 63.0, b) * open;                // opens all the way and stays open
+    float inGap = (1.0 - smoothstep(gapW - 0.01, gapW, abs(q.x))) * step(0.001, gapW) * (1.0 - smoothstep(63.0, 64.0, b));
     float page = smoothstep(61.0, 64.0, b) * (1.0 - step(88.0, b));      // stays until it burns
     vec3 sun = vec3(1.0, 0.82, 0.55);
     c += sun * (0.9 * inGap + 0.45 * page * (0.8 + 0.2 * (1.0 - r)));
@@ -539,19 +542,19 @@ vec3 sceneSong(vec2 q, float t) {
     float sW = win(b, 24.0, 24.1, 31.0, 32.5);
     if (sW > 0.0) {
         float m = scribbleMask(q, smoothstep(24.0, 27.5, b), smoothstep(26.0, 31.5, b));
-        c += ink * 0.35 * m * sW * inDial;
+        c += ink * 0.6 * m * sW * inDial;
     }
 
     // chorus 1: fire held inside the dial, audio capped
     float fW = win(b, 32.0, 32.3, 39.6, 40.6);
     if (fW > 0.0) {
-        gAudio = 0.35;
-        c += sceneWrapped(1, q / max(R, 0.3), t) * 0.55 * fW * inDial;
+        gAudio = 0.5;
+        c += sceneWrapped(1, q / max(R, 0.3), t) * 0.8 * fW * inDial;
         gAudio = 1.0;
     }
 
     // V3: the moon (and a dim nebula), answering the voice backwards in V3b
-    float moW = win(b, 40.0, 41.0, 57.0, 59.0);
+    float moW = win(b, 42.0, 44.0, 57.0, 59.0);                       // rises a couple of bars after the chorus
     if (moW > 0.0) {
         float inv = mix(1.0, 1.0 - 0.85 * audio, win(b, 52.0, 52.5, 56.0, 57.0));
         c += sceneWrapped(2, q * 1.3, t) * 0.12 * moW * inv * inDial;
@@ -563,7 +566,7 @@ vec3 sceneSong(vec2 q, float t) {
     if (s4 > 0.0) {
         float m = scribbleMask(q, 1.0, 0.0);
         float xa = arrowsLayer(q, R, 30.0, 0.0, vec3(1.0), 1.0).r;     // V1's arrows, crossed out (held still)
-        c = mix(c, c * 0.25, max(m, xa * 0.9) * s4);
+        c = mix(c, c * 0.08, max(m, xa) * s4);
     }
     c *= 1.0 + 0.5 * win(b, 66.5, 66.55, 66.7, 67.2);                // the hold
 
@@ -599,8 +602,8 @@ vec3 sceneSong(vec2 q, float t) {
     float photoW = (1.0 - smoothstep(12.0, 13.5, b)) + step(88.0, b);
     c *= sketchW * mix(0.9 + 0.15 * vnoise(q * 38.0), 1.0, burned);   // paper tooth: unburned page only, fixed
     if (photoW > 0.0) {
-        float lit = smoothstep(8.0, 9.6, b) * (1.0 - step(88.0, b)) + step(88.0, b);
-        vec3 tint = mix(vec3(0.85, 0.82, 0.9), vec3(0.78, 0.58, 1.0), lit);   // room light -> purple LEDs
+        float lit = smoothstep(2.0, 5.0, b) * (1.0 - step(88.0, b)) + step(88.0, b);   // purple early in the intro
+        vec3 tint = mix(vec3(0.85, 0.82, 0.9), vec3(0.72, 0.42, 1.0), lit);   // room light -> purple LEDs
         float bright = mix(0.25, 1.0, smoothstep(0.0, 3.0, b));             // eyes adjusting to the dark
         c += photoClock(q, mins) * tint * bright * photoW;
     }
