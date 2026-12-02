@@ -76,6 +76,38 @@
 				gap: 0.5rem 1.5rem;
 			}
 
+			.toc {
+				margin: 1.25rem 0 1.5rem;
+				padding-top: 1rem;
+				border-top: 1px solid var(--rule);
+				font-size: 0.95rem;
+			}
+
+			.toc h2 {
+				margin: 0 0 0.5rem;
+				font-family: var(--font-body);
+				font-size: 0.8rem;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				color: var(--muted);
+			}
+
+			.toc ol {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+				gap: 0.35rem 1.25rem;
+				margin: 0;
+				padding: 0;
+				list-style: none;
+			}
+
+			@media (prefers-reduced-motion: no-preference) {
+				html {
+					scroll-behavior: smooth;
+				}
+			}
+
 			.writeup ul,
 			.writeup ol {
 				padding-left: 1.25rem;
@@ -215,6 +247,27 @@
 						>View source on GitHub</a
 					>
 				</p>
+				<nav class="toc" aria-labelledby="toc-heading">
+					<h2 id="toc-heading">On this page</h2>
+					<ol>
+						<li><a href="#rig">The Rig</a></li>
+						<li><a href="#pipeline">How It Fits Together</a></li>
+						<li><a href="#tracking">Tracking the Banjo</a></li>
+						<li>
+							<a href="#calibration">Calibrating the Projector</a>
+						</li>
+						<li><a href="#shader">Drawing on the Head</a></li>
+						<li><a href="#ableton">Syncing to Ableton</a></li>
+						<li><a href="#pedal">The Foot Pedal</a></li>
+						<li>
+							<a href="#run-throughs"
+								>What Run-Throughs Changed</a
+							>
+						</li>
+						<li><a href="#reflection">Reflection</a></li>
+						<li><a href="#source">Source</a></li>
+					</ol>
+				</nav>
 			</header>
 
 			<main>
@@ -639,6 +692,102 @@
 						The first frame from the color camera was sometimes a
 						128×128 placeholder, which crashed the calibration
 						check, so it retries until it gets a full frame.
+					</li>
+				</ul>
+
+				<h2 id="reflection">Reflection</h2>
+				<!-- TODO after the show: a paragraph on how the performance at Wild Provisions went. -->
+
+				<h3>Intents</h3>
+				<p>
+					I wanted to turn the banjo's head into a little round screen
+					that moves with me while I play: track it with the Femto
+					Bolt, and have TouchDesigner project onto it in real time,
+					in sync with the song. It also had to be a show I could run
+					by myself with both hands on the banjo, and it had to serve
+					a song instead of standing on its own, which is why it was
+					built alongside "12:09 am". And I wanted to get properly
+					into shaders in TouchDesigner, which was my Week 10 skill
+					goal for Design Methods.
+				</p>
+
+				<h3>Successes</h3>
+				<ul>
+					<li>
+						The basics all worked: I wrote the song, got the
+						tracking working, ran everything through TouchDesigner
+						and Ableton in sync, and got all the hardware working
+						together.
+					</li>
+					<li>
+						The visuals serve the song. They feel like part of
+						"12:09 am", not a tracking demo playing over it.
+					</li>
+					<li>
+						The picture stays on the head and stays upright while I
+						move and tilt the banjo, and brief tracking drop-outs
+						hold the last pose instead of flickering.
+					</li>
+					<li>
+						Calibration is portable. The latest one landed at 3.2 px
+						of error, and as long as the camera and projector stay
+						bolted together, a new room only needs the rig aimed.
+					</li>
+					<li>
+						Ableton drives everything. The arrangement grew from 96
+						to 101 bars without a single code change, and the
+						visuals stay within about 15 ms of the music.
+					</li>
+					<li>
+						The whole show runs from a foot pedal, and the venue
+						screen keeps showing the visuals even if tracking drops.
+					</li>
+					<li>
+						Every section of the song's visuals lives in one
+						fragment shader of about 700 lines.
+					</li>
+					<li>
+						Working with Claude through TDMCP worked well, and it
+						helped me with complex things like the tracking.
+					</li>
+				</ul>
+
+				<h3>Failures</h3>
+				<ul>
+					<li>
+						The tracking is good, but not perfect. The picture
+						sometimes needs a manual nudge to line up with the
+						center of the head, and it lags a little behind the
+						banjo, even with the prediction. Some lag is probably
+						unavoidable with a camera and a projector in the loop.
+					</li>
+					<li>
+						Detail didn't survive the distance. The head is small
+						from across a room, so a lot of what was in the original
+						sketches got lost, and the visuals had to get simpler
+						and bolder. Also, the projector I ended up using (the
+						Magcubic) is a cheap, low-lumen projector, which is nice
+						for portability but made it so I HAD to perform at
+						night.
+					</li>
+					<li>
+						The reflective tape is a trade-off: it's what makes the
+						dots easy to find in the infrared image, and it's also
+						what makes the depth camera's readings on them
+						unreliable. The 2D refinement step exists to work around
+						that.
+					</li>
+					<li>
+						Most of the bugs in the last few days were in the
+						connections between programs: Ableton crashing and
+						taking the song clock with it, the pedal watchdog
+						skipping its checks, and the pedal switching banks.
+					</li>
+					<!-- TODO: anything that went wrong at the show. -->
+					<li>
+						TDMCP is also on this list. Because it handled so much
+						of the complicated work, how much did I actually learn
+						from it?
 					</li>
 				</ul>
 
