@@ -89,7 +89,8 @@
 			}
 
 			/* Links in running text need more than color to stand out from it. */
-			.writeup a {
+			.writeup a,
+			.callout a {
 				text-decoration: underline;
 				text-underline-offset: 0.15em;
 			}
@@ -188,8 +189,14 @@
 				</p>
 				<p class="callout">
 					A note on how this was made: a lot of the complicated
-					tracking work was handled with AI, working directly in the
-					TouchDesigner project through the TouchDesigner MCP server.
+					tracking work was handled with AI (Claude), working directly
+					in the TouchDesigner project through
+					<a
+						href="https://github.com/TouchDesigner/TDMCP"
+						target="_blank"
+						rel="noopener"
+						>TDMCP</a
+					>, the TouchDesigner MCP server.
 				</p>
 				<p class="links">
 					<a
