@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Final Project - Projection-Mapped Banjo</title>
+		<link
+			rel="icon"
+			href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪕</text></svg>"
+		/>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Kalam:wght@400;700&display=swap"
+			rel="stylesheet"
+		/>
+		<link rel="stylesheet" href="../style.css" />
+		<script src="../shared/back-button.js" defer></script>
+		<style>
+			/* Night in the song's room: the purple LED sky, with pencil-drawn headings. */
+			:root {
+				--bg: radial-gradient(ellipse at top, #2a1d4d, #0d0a16 70%);
+				--surface: rgba(22, 17, 36, 0.94);
+				--text: #ece8f6;
+				--muted: #a9a2c2;
+				--accent: #b9a6ff;
+				--dawn: #f0a35e;
+				--rule: #342d4d;
+				--font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
+				--font-display: "Kalam", cursive;
+			}
+
+			.content {
+				border-top: 4px solid var(--accent);
+				box-shadow: 0 0 3rem rgba(185, 166, 255, 0.12);
+				line-height: 1.6;
+			}
+
+			h1 {
+				font-weight: 700;
+				font-size: 2.6rem;
+				line-height: 1.15;
+				margin: 0.25em 0;
+			}
+
+			h2 {
+				font-weight: 700;
+				font-size: 1.8rem;
+				margin: 2.25rem 0 0.5rem;
+				color: var(--accent);
+			}
+
+			h3 {
+				font-size: 1.1rem;
+				margin: 1.5rem 0 0.25rem;
+			}
+
+			.content main video {
+				display: block;
+				width: 100%;
+				height: 100%;
+				object-fit: contain;
+				background-color: black;
+				border-radius: var(--radius);
+			}
+
+			.links {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+				gap: 0.5rem 1.5rem;
+			}
+
+			.writeup ul,
+			.writeup ol {
+				padding-left: 1.25rem;
+			}
+
+			.writeup ul {
+				list-style-type: disc;
+			}
+
+			.writeup li + li {
+				margin-top: 0.35rem;
+			}
+
+			.writeup b {
+				color: inherit;
+			}
+
+			/* Links in running text need more than color to stand out from it. */
+			.writeup a {
+				text-decoration: underline;
+				text-underline-offset: 0.15em;
+			}
+
+			code {
+				font-size: 0.9em;
+				padding: 0.05em 0.3em;
+				border-radius: 0.25rem;
+				background: rgba(185, 166, 255, 0.12);
+				overflow-wrap: anywhere;
+			}
+
+			table {
+				width: 100%;
+				border-collapse: collapse;
+				font-size: 0.95rem;
+			}
+
+			th,
+			td {
+				text-align: left;
+				vertical-align: top;
+				padding: 0.45rem 0.6rem;
+				border-bottom: 1px solid var(--rule);
+			}
+
+			th {
+				color: var(--muted);
+				font-weight: 700;
+				white-space: nowrap;
+			}
+
+			.callout {
+				border-left: 3px solid var(--dawn);
+				padding: 0.25rem 0 0.25rem 1rem;
+				color: var(--muted);
+			}
+
+			.flow {
+				counter-reset: step;
+				list-style: none;
+				padding-left: 0 !important;
+			}
+
+			.flow li {
+				counter-increment: step;
+				position: relative;
+				padding-left: 2.25rem;
+			}
+
+			.flow li::before {
+				content: counter(step);
+				position: absolute;
+				left: 0;
+				top: 0.1em;
+				width: 1.5rem;
+				height: 1.5rem;
+				border-radius: 50%;
+				display: grid;
+				place-items: center;
+				font-size: 0.8rem;
+				font-weight: 700;
+				color: #0d0a16;
+				background: var(--accent);
+			}
+
+			.muted {
+				color: var(--muted);
+			}
+		</style>
+	</head>
+	<body>
+		<section class="content">
+			<back-button href="../index.html"></back-button>
+
+			<header>
+				<h1>🪕 Final Project: Projection-Mapped Banjo 🕰️</h1>
+				<p>
+					A tech demo of projection mapping onto my banjo while I play
+					it. A depth camera tracks seven dots of reflective tape on
+					the banjo, TouchDesigner works out where the head is and
+					which way it's facing, and a projector paints a shader onto
+					the head wherever it goes. Ableton runs the song and tells
+					the visuals where we are in it, and a foot pedal runs the
+					show so my hands can stay on the banjo.
+				</p>
+				<p>
+					The song is <b>"12:09 am"</b>, which I wrote for my Design
+					Methods final. The two projects were built together: this
+					page covers how the tech works, and the Design Methods page
+					covers the song, the lyrics and the story the visuals tell.
+				</p>
+				<p class="links">
+					<a
+						href="https://dolphinswarm.github.io/atls-5430-design-methods/week-12-final-sprint-1209-am/"
+						>The song and its design process (Design Methods) →</a
+					>
+					<a
+						href="https://github.com/dolphinswarm/atls-5660-creative-code/tree/main/final-project-projection-banjo"
+						target="_blank"
+						rel="noopener"
+						>View source on GitHub</a
+					>
+				</p>
+			</header>
+
+			<main>
+				<video
+					src="https://dolphinswarm.github.io/atls-5430-design-methods/week-12-final-sprint-1209-am/img/performance.mp4"
+					poster="https://dolphinswarm.github.io/atls-5430-design-methods/week-12-final-sprint-1209-am/img/performance.jpg"
+					controls
+					preload="none"
+					playsinline
+					aria-label="Performance of 12:09 am on banjo, with visuals projected onto the banjo head"
+				></video>
+			</main>
+
+			<div class="writeup">
+				<h2 id="rig">The Rig</h2>
+				<table>
+					<tbody>
+						<tr>
+							<th scope="row">Camera</th>
+							<td>
+								Orbbec Femto Bolt: a time-of-flight depth camera
+								with an infrared image and a separate color
+								camera
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">Markers</th>
+							<td>
+								7 dots of retroreflective tape: 3 on the rim, 2
+								on the arm rest, 1 on the tailpiece, 1 on the
+								headstock
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">Projector</th>
+							<td>
+								Cheap Magcubic Projector: Resting on top of the
+								Orbbec Femto Bolt, outputting 1280×720 (the
+								TouchDesigner non-commercial cap)
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">Software</th>
+							<td>
+								TouchDesigner (Python with NumPy, GLSL), Ableton
+								Live with TDAbleton
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">Control</th>
+							<td>
+								M-Vave Chocolate Plus: A 4-switch MIDI foot
+								pedal
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">Audio</th>
+							<td>
+								Gold Tone ABS banjo mic and Shure SM57 vocal
+								mic, routing through a Focusrite Scarlett 2i2
+								4th Gen into Ableton, plus backing tracks
+							</td>
+						</tr>
+					</tbody>
+				</table>
+
+				<h2 id="pipeline">How It Fits Together</h2>
+				<ol class="flow">
+					<li>
+						The Femto Bolt's infrared image sees the tape as bright
+						blobs, and a Blob Track TOP finds them.
+					</li>
+					<li>
+						<code>banjo_pose.py</code> matches the blobs to the
+						known dot layout and fits the banjo's position and
+						rotation.
+					</li>
+					<li>
+						<code>pose_filter_callbacks.py</code> smooths that pose,
+						predicts ahead to cover latency, and fades out if
+						tracking drops.
+					</li>
+					<li>
+						A square the size of the head is rendered through a
+						virtual camera that matches the real projector, so it
+						lands on the real head.
+					</li>
+					<li>
+						<code>glsl_head_pixel.glsl</code> paints that square. In
+						the song scene, everything it draws comes from one
+						number: where we are in the song, in bars.
+					</li>
+					<li>
+						<code>song_control.py</code> gets that number from
+						Ableton through TDAbleton, and
+						<code>audio_react_callbacks.py</code> turns the mic
+						levels into signals the shader reacts to.
+					</li>
+				</ol>
+
+				<h2 id="tracking">Tracking the Banjo</h2>
+				<p>
+					Before anything else, the system has to learn where the dots
+					are on the banjo. I hold it still, cover the two arm rest
+					dots, and capture the three rim dots (averaged over 30
+					frames). The head's center is the circle through those
+					three. Then I uncover everything and capture all seven. That
+					writes the layout file, and the banjo now has its own
+					coordinate system: x toward the arm rest, z out of the head.
+				</p>
+				<p>Every frame after that:</p>
+				<ul>
+					<li>
+						The tape is so reflective that the time-of-flight camera
+						often reads no depth at the center of a dot, so I sample
+						depth from a 4-pixel radius around each blob instead.
+					</li>
+					<li>
+						If the last frame was tracked, each blob is matched to
+						the dot it was last time, or to the dot nearest where
+						the pose predicts it should be (within 4 cm). If
+						tracking was lost, it tries every assignment of blobs to
+						dots at once, fitting each with a batched Kabsch solve,
+						and keeps the one with the lowest error.
+					</li>
+					<li>
+						Any fit worse than 1.5 cm RMS is thrown out and the last
+						good pose holds. I started at 1.2 cm, but that rejected
+						about 17% of frames.
+					</li>
+					<li>
+						The depth reading on the tape is about 1 cm noisy, but
+						where a dot shows up in the IR image is accurate to a
+						fraction of a pixel. So after the 3D fit, the pose gets
+						nudged until the dots line up with their IR positions,
+						with the depth only as a weak hint. The pixel-to-ray
+						mapping (lens distortion included) is fitted once from
+						the camera's own point cloud. If the refinement wants to
+						move more than 3 cm, it's refused.
+					</li>
+				</ul>
+
+				<h3>Making it look good on stage</h3>
+				<p>
+					A raw pose either jitters or lags, so
+					<code>pose_filter_callbacks.py</code> sits between tracking
+					and drawing:
+				</p>
+				<ul>
+					<li>
+						A One-Euro filter: heavy smoothing when the banjo is
+						still, light smoothing when it moves fast.
+					</li>
+					<li>
+						Velocity prediction (about 60-100 ms) to hide the camera
+						and projector latency, so the picture doesn't trail
+						behind the head.
+					</li>
+					<li>
+						Single-frame jumps over 1.5 cm have to be confirmed by
+						the next frame.
+					</li>
+					<li>
+						When tracking drops, it holds the last pose for 0.6
+						seconds, then fades out instead of jumping.
+					</li>
+					<li>
+						A Simulate mode fakes a swaying banjo, so I could work
+						on visuals without the camera plugged in.
+					</li>
+				</ul>
+
+				<h2 id="calibration">Calibrating the Projector</h2>
+				<p>
+					A projector is a camera running backwards: instead of
+					turning 3D points into pixels it sees, it turns pixels into
+					light that lands on 3D points. If I know where enough
+					projector pixels land in 3D, I can solve for the projector's
+					lens (focal length, principal point) and its position
+					relative to the camera, then render through a virtual camera
+					with those same numbers.
+				</p>
+				<p>Auto calibration does that hands-off in about a minute:</p>
+				<ol>
+					<li>
+						The projector flashes a grid of 40 dots (8×5), one at a
+						time, in a dark room.
+					</li>
+					<li>
+						The color camera finds each dot by comparing against a
+						dark frame, and the depth camera gives its 3D position.
+						The alignment between the depth and color cameras was
+						measured once with ICP and saved.
+					</li>
+					<li>
+						A DLT solve (with Hartley normalization) gets a first
+						answer, then my own Levenberg-Marquardt refinement
+						cleans it up. I had to write my own because OpenCV's
+						<code>calibrateCamera</code> rejects a principal point
+						outside the image, which is normal for a projector
+						because of lens shift.
+					</li>
+					<li>
+						Outliers more than 3× the median error get dropped and
+						it re-solves. If all the dots landed on one flat wall,
+						it warns me, because a flat target can't pin down depth.
+						Put the banjo on a stand in front of the wall and it
+						works.
+					</li>
+				</ol>
+				<p>
+					The latest calibration used 25 dots with 3.2 px of error. A
+					<b>Check Calibration</b>
+					button flashes 6 dots and reports how far off the stored
+					calibration is. Before the last recalibration it reported 54
+					px; after, 5 px. As long as the camera and projector stay
+					bolted together and the zoom doesn't change, a new venue
+					doesn't need a recalibration. I just aim the rig.
+				</p>
+
+				<h2 id="shader">Drawing on the Head</h2>
+				<p>
+					Every scene lives in one fragment shader,
+					<code>glsl_head_pixel.glsl</code> (about 700 lines): the
+					song, plus fire, a nebula, a moon, a test pattern and a
+					calibration scan from earlier tests. The output is
+					circle-masked to the head, and the pose filter passes in
+					which way is "up" in the head's own plane, so the picture
+					stays upright when I tilt the banjo.
+				</p>
+				<p>
+					The song scene draws everything from the current bar. Each
+					section of the song gets its own picture, like the purple
+					sky, the word map, the moon, the curtains and the burning
+					page. What each one shows and why is on the
+					<a
+						href="https://dolphinswarm.github.io/atls-5430-design-methods/week-12-final-sprint-1209-am/#the-visuals"
+						>Design Methods page</a
+					>. On the code side:
+				</p>
+				<ul>
+					<li>
+						The pencil look comes from drawing each stroke twice
+						with a slight offset and a noise wobble, over a
+						paper-grain texture. "Boiling" re-seeds the wobble every
+						few frames, like hand-drawn animation, and only turns on
+						in the restless sections.
+					</li>
+					<li>
+						The opening and ending use photos of the real clock in
+						my room (face, hour hand, minute hand as separate
+						images), dissolving into the pencil version.
+					</li>
+					<li>
+						The color cycle is a hue rotation with an afterimage
+						trail. It turns once every 4 bars at Ableton's tempo and
+						eases in and out over a second.
+					</li>
+					<li>
+						The venue screen gets a second render of the same shader
+						with the pose locked, so it's always visible and
+						upright, fit into 1280×720. The room's big screen keeps
+						showing the picture even when tracking drops.
+					</li>
+				</ul>
+
+				<h2 id="ableton">Syncing to Ableton</h2>
+				<p>
+					The visuals were designed on a fixed 96-bar timeline, but
+					the real arrangement kept changing (it's 101 bars now). So
+					the Ableton locators are the source of truth. Each of the 13
+					locators marks the start of a section, an "End" locator
+					marks the last bar, and
+					<code>song_control.py</code> stretches the design timeline
+					between them. If I make a section longer in Ableton, its
+					visuals just play slower. Re-timing the show never touches
+					code.
+				</p>
+				<p>I ran into three timing bugs:</p>
+				<ul>
+					<li>
+						TDAbleton's position updates arrive unevenly, and
+						snapping to each one made the picture stutter and even
+						step backwards. Now a local clock runs at Ableton's
+						tempo and each update nudges it 15% of the way. A jump
+						of more than a beat (a locate) snaps straight there.
+					</li>
+					<li>
+						After Ableton crashed, the TDAbleton device that sends
+						song time stopped sending, and TouchDesigner free-ran on
+						its own clock, so the visuals ran ahead of the music.
+						The fix reads the playhead from TDAbleton's Remote
+						Script instead, re-adds that listener every 2 seconds so
+						it survives reconnects, and resets the clock on every
+						play. Updates now arrive about 30 ms apart, and
+						TouchDesigner stays within about 15 ms of Ableton.
+					</li>
+					<li>
+						TouchDesigner only started following Ableton when play
+						or stop was pressed, so if Ableton was already playing
+						when the song scene came up (after looping a section, or
+						opening TouchDesigner late), the visuals sat still. Now
+						it checks every frame and picks the song back up, and
+						the status line warns "NO POSITION FROM ABLETON" if the
+						playhead updates stop coming.
+					</li>
+				</ul>
+
+				<h3>Audio reactivity</h3>
+				<p>
+					Ableton sends the banjo mic's level to TouchDesigner, and
+					<code>audio_react_callbacks.py</code> turns it into three
+					signals:
+				</p>
+				<ul>
+					<li>
+						<b>Level:</b> loudness, auto-gained to the recent peak.
+					</li>
+					<li>
+						<b>Hit:</b> jumps on each pick attack (1.5× the recent
+						average), then decays over about 0.2 seconds.
+					</li>
+					<li>
+						<b>Space:</b> how much reverb tail is ringing, compared
+						to the banjo.
+					</li>
+				</ul>
+				<p>
+					Most sections follow how loud I'm playing. In Verse 3 it
+					flips, so the louder I sing, the darker the picture gets.
+				</p>
+
+				<h2 id="pedal">The Foot Pedal</h2>
+				<p>
+					I don't have three hands, so the show runs from a foot
+					pedal. Ableton can't map the Program Change messages the
+					Chocolate Plus sends, so TouchDesigner reads the pedal and
+					controls Ableton through TDAbleton:
+				</p>
+				<ol>
+					<li>Play / stop</li>
+					<li>Restart from the top</li>
+					<li>Color cycle on / off</li>
+					<li>
+						Unassigned (it used to toggle a big reverb, but that's
+						automated in Ableton now)
+					</li>
+				</ol>
+				<p>
+					A watchdog reopens the MIDI connection if the pedal
+					disconnects and comes back. It first checked on frame
+					numbers, but TouchDesigner skips frame numbers when it drops
+					frames, so the check could be skipped for long stretches. It
+					now runs every 2 seconds by the clock. And after I bumped
+					the pedal into a different bank, it started sending 5-8
+					instead of 1-4, so now every bank folds onto switches 1-4.
+				</p>
+
+				<h2 id="run-throughs">What Run-Throughs Changed</h2>
+				<p>
+					A lot of this only showed up once the projector was on the
+					banjo:
+				</p>
+				<ul>
+					<li>
+						Pale lavender read as white on the projector, so the
+						purple got much more saturated.
+					</li>
+					<li>
+						The head is small from across a room, so pencil strokes
+						went about 1.5× heavier and the arrows 1.5× bigger.
+					</li>
+					<li>
+						The picture didn't cover the bottom of the head, so the
+						head scale went to 1.08 with a small downward nudge.
+					</li>
+					<li>
+						Moving a rim dot to make room for the banjo mic meant
+						relearning the dot layout.
+					</li>
+					<li>
+						After recalibrating, an old 2 cm nudge that made up for
+						the previous calibration started pushing the image the
+						wrong way, so I reset it.
+					</li>
+					<li>
+						The first frame from the color camera was sometimes a
+						128×128 placeholder, which crashed the calibration
+						check, so it retries until it gets a full frame.
+					</li>
+				</ul>
+
+				<h2 id="reflection">Reflection</h2>
+				<!-- TODO: after the 12/2 performance at Wild Provisions. How it held up in a new room, what tracking did under stage light, what I'd change. -->
+				<p class="muted">Coming after the performance on 12/2.</p>
+
+				<h2 id="source">Source</h2>
+				<ul>
+					<li>
+						<a
+							href="https://github.com/dolphinswarm/atls-5660-creative-code/tree/main/final-project-projection-banjo/code/python"
+							target="_blank"
+							rel="noopener"
+							>Python</a
+						>: tracking, pose filter, calibration, song clock,
+						audio, pedal
+					</li>
+					<li>
+						<a
+							href="https://github.com/dolphinswarm/atls-5660-creative-code/tree/main/final-project-projection-banjo/code/glsl/show"
+							target="_blank"
+							rel="noopener"
+							>GLSL</a
+						>: the head shader and output passes
+					</li>
+					<li>
+						<a
+							href="https://github.com/dolphinswarm/atls-5660-creative-code/blob/main/final-project-projection-banjo/SHOW_README.md"
+							target="_blank"
+							rel="noopener"
+							>SHOW_README.md</a
+						>: setup and calibration steps
+					</li>
+					<li>
+						<code>BanjoProjection.toe</code> (TouchDesigner) and the
+						Ableton set are in the same folder.
+					</li>
+				</ul>
+				<p class="callout">
+					For the song itself, the
+					<a
+						href="https://dolphinswarm.github.io/atls-5430-design-methods/week-12-final-sprint-1209-am/lyrics/"
+						>annotated lyrics</a
+					>, and how writing it went as a design process, see the
+					<a
+						href="https://dolphinswarm.github.io/atls-5430-design-methods/week-12-final-sprint-1209-am/"
+						>Design Methods write-up</a
+					>.
+				</p>
+			</div>
+		</section>
+	</body>
+</html>
+
