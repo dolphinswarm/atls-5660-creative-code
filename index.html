@@ -112,6 +112,36 @@
 				font-size: 0.95rem;
 			}
 
+			/* The final project spans the whole row; side by side once there's room. */
+			.project-card.featured {
+				grid-column: 1 / -1;
+			}
+
+			@media (min-width: 40rem) {
+				.project-card.featured a {
+					flex-direction: row;
+				}
+
+				.project-card.featured img {
+					flex: 0 0 60%;
+					width: 60%;
+				}
+
+				.project-card.featured .card-body {
+					justify-content: center;
+					padding: 1.5rem;
+				}
+
+				.project-card.featured h2 {
+					font-size: 1.7rem;
+				}
+
+				.project-card.featured p {
+					flex: 0;
+					font-size: 1.05rem;
+				}
+			}
+
 			.tags {
 				display: flex;
 				flex-wrap: wrap;
@@ -261,7 +291,7 @@
 						</div>
 					</a>
 				</li>
-				<li class="project-card" style="--accent: #b9a6ff">
+				<li class="project-card featured" style="--accent: #b9a6ff">
 					<a href="final-project-projection-banjo/">
 						<img src="thumbs/final-project-projection-banjo.webp" alt="" loading="lazy" />
 						<div class="card-body">
