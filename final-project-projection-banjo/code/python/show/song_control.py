@@ -216,6 +216,8 @@ def AbletonPlay():
 	"""Ableton transport started: show the song scene and follow its position."""
 	if not _synced():
 		return
+	_abl.update(raw=None, est=None, tl=None)    # start fresh from Ableton's position, never a stale clock
+	EnsureTimeListener()
 	_ensure_scene(SONG_SCENE)
 	_set_state(mode='follow')
 
@@ -440,6 +442,7 @@ def MidiWatch():
 		present = _midi_present()
 	except Exception:
 		return
+	EnsureTimeListener()                           # survives TDAbleton reconnects
 	was = _midi['present']
 	_midi['present'] = present
 	if not present:
@@ -453,3 +456,17 @@ def MidiWatch():
 # and always visible, so a screen behind the performer shows the big version even when
 # tracking drops. fit_screen centers it on black at 1920x1080; window_screen shows it
 # full-screen on Screen page > Display. Open/Close Screen Window pulses are handled in OnPar.
+
+
+# --- Song position feed -------------------------------------------------------------
+# TDAbleton normally gets the playhead from the TDA_Master Max device, which stopped
+# sending after Ableton crashed (12/1). The Remote Script can report it too: a listener on
+# SONG.current_song_time writes /song/info/time, the same channel null_ableton reads.
+# Listeners are keyed, so adding it repeatedly is harmless; a TDAbleton reconnect drops
+# it, so MidiWatch (every 2 s) and AbletonPlay re-add it.
+def EnsureTimeListener():
+	try:
+		s = parent.Project.op('tdAbletonPackage/abletonSong1')
+		s.ext.AbletonSongExt.addListener(('SONG', 'current_song_time', '/song/info/time', s.id))
+	except Exception:
+		pass
