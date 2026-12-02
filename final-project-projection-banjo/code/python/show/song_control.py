@@ -292,7 +292,7 @@ def OpenPreview():
 #   1  play / stop          (Ableton transport; internal timer if Sync = timer)
 #   2  restart from the top
 #   3  color cycle + afterimage on / off
-#   4  big reverb (Return A sends) on / off
+#   4  (unused - the big reverb toggle below is kept but unassigned)
 # PedalBlack (Mode black <-> show) is kept below, unassigned, in case a panic button
 # is wanted later.
 
@@ -396,7 +396,7 @@ def PedalReverb():
 	show.par.Bigreverb = not show.par.Bigreverb.eval()     # parexec_song -> SetBigReverb
 
 
-PEDALS[4] = PedalReverb
+# PEDALS[4] = PedalReverb   # dropped 12/1: reverb is automated in Ableton; switch 4 is unused
 
 
 # --- Pedal auto-reconnect ---------------------------------------------------------
