@@ -53,6 +53,10 @@ jobs:
             fi
           done
 
+          # The final project folder is mostly the TouchDesigner project; only its page is published.
+          mkdir -p _site/final-project-projection-banjo
+          cp final-project-projection-banjo/index.html _site/final-project-projection-banjo/
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
