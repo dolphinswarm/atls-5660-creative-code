@@ -51,7 +51,7 @@ def _now():
 	return float(op('null_time')['t'])
 
 
-_abl = {'raw': None, 'est': None, 'tl': None}
+_abl = {'raw': None, 'est': None, 'tl': None, 'tchange': 0.0}
 
 
 def _ableton_bar(now):
@@ -70,6 +70,7 @@ def _ableton_bar(now):
 	else:
 		est = _abl['est'] + (w - _abl['tl']) * tempo / 60.0
 		if raw != _abl['raw']:
+			_abl['tchange'] = w
 			err = raw - est
 			est = raw if abs(err) > 1.0 else est + 0.15 * err
 	_abl['raw'], _abl['est'], _abl['tl'] = raw, est, w
@@ -170,9 +171,12 @@ def Status():
 	b = Bar()
 	label = SECTIONS[SectionAt(b)][1]
 	if st['mode'] == 'follow':
+		import time
 		a = op('null_ableton')
 		bpb = float(a['signature_numerator']) or 4.0
 		how = 'locators' if _locator_map(bpb) else 'NO LOCATOR MATCH (offset only)'
+		if a['play'] > 0.5 and time.perf_counter() - _abl['tchange'] > 1.0:
+			how += ' | NO POSITION FROM ABLETON'          # feed dead: visuals are free-running
 		return 'Ableton bar %d (%s) | %s' % (int(float(a['time']) / bpb) + 1, how, label)
 	return '%s | bar %d of 96 | %s' % (st['mode'], int(b) + 1, label)
 
@@ -273,8 +277,6 @@ def OnPar(par):
 		Prev()
 	elif n == 'Openpreview':
 		OpenPreview()
-	elif n == 'Bigreverb':
-		SetBigReverb(par.eval())
 	elif n == 'Openscreen':
 		op('window_screen').par.winopen.pulse()
 	elif n == 'Closescreen':
@@ -294,9 +296,7 @@ def OpenPreview():
 #   1  play / stop          (Ableton transport; internal timer if Sync = timer)
 #   2  restart from the top
 #   3  color cycle + afterimage on / off
-#   4  (unused - the big reverb toggle below is kept but unassigned)
-# PedalBlack (Mode black <-> show) is kept below, unassigned, in case a panic button
-# is wanted later.
+#   4  (unused)
 
 def _abl_song():
 	return parent.Project.op('tdAbletonPackage/abletonSong1')
@@ -314,11 +314,6 @@ def PedalPlay():
 		Stop()
 	else:
 		Play()
-
-
-def PedalBlack():
-	show = _show()
-	show.par.Mode = 'show' if show.par.Mode.eval() == 'black' else 'black'
 
 
 def PedalRestart():
@@ -346,7 +341,6 @@ def Pedal(n):
 # y = amount); glsl_out's afterglow expression adds CycleAmt().
 CYCLE_BARS = 4.0
 CYCLE_EASE = 1.0
-CYCLE_GLOW = 0.96
 
 
 def CycleAmt():
@@ -354,10 +348,12 @@ def CycleAmt():
 	on = bool(show.par.Colorcycle.eval())
 	now = _now()
 	st = show.fetch('cycle_state', None)
-	if st is None or st['on'] != on:
-		prev = st['amt'] if st else 0.0
+	# stored state survives in the .toe across restarts, but the clock (null_time) restarts:
+	# a state from "the future" (or a corrupt amount) would make the fade run backwards
+	if st is None or st['on'] != on or now < st['t'] or not 0.0 <= st.get('amt', 0.0) <= 1.0:
+		prev = st['amt'] if st and 0.0 <= st.get('amt', 0.0) <= 1.0 else (1.0 if on else 0.0)
 		st = {'on': on, 't': now, 'from': prev, 'amt': prev}
-	k = min(1.0, (now - st['t']) / CYCLE_EASE)
+	k = max(0.0, min(1.0, (now - st['t']) / CYCLE_EASE))
 	k = k * k * (3.0 - 2.0 * k)
 	st['amt'] = st['from'] + ((1.0 if on else 0.0) - st['from']) * k
 	show.store('cycle_state', st)
@@ -375,30 +371,6 @@ def PedalCycle():
 
 
 PEDALS[3] = PedalCycle
-
-
-# --- Big reverb on/off (pedal switch 4, Show page "Big Reverb" toggle) ---
-# Snaps the sends to Return A (the big reverb) between 0 and each track's "on" level.
-# Return B (small reverb) is the always-on layer and isn't touched. Turning the send off
-# (not the reverb) lets the tail ring out naturally. Levels are Ableton send values (0..1).
-BIG_REVERB_SEND = 0           # Return A
-BIG_REVERB_ON = {'🪕Banjo Mic': 1.0, '🎤Vocal Mic': 1.0}   # Ableton track names (exact, emoji included)
-
-
-def SetBigReverb(on):
-	levels = {n: (v if on else 0.0) for n, v in BIG_REVERB_ON.items()}
-	code = ("[setattr(t.mixer_device.sends[%d], 'value', %r[t.name]) for t in SONG.tracks "
-			"if t.name in %r and len(t.mixer_device.sends) > %d]"
-			% (BIG_REVERB_SEND, levels, list(levels), BIG_REVERB_SEND))
-	parent.Project.op('tdAbletonPackage/tdAbleton').RunRemoteCode(code)
-
-
-def PedalReverb():
-	show = _show()
-	show.par.Bigreverb = not show.par.Bigreverb.eval()     # parexec_song -> SetBigReverb
-
-
-# PEDALS[4] = PedalReverb   # dropped 12/1: reverb is automated in Ableton; switch 4 is unused
 
 
 # --- Pedal auto-reconnect ---------------------------------------------------------
@@ -470,3 +442,19 @@ def EnsureTimeListener():
 		s.ext.AbletonSongExt.addListener(('SONG', 'current_song_time', '/song/info/time', s.id))
 	except Exception:
 		pass
+
+
+# --- Auto-follow --------------------------------------------------------------------
+# chopexec_ableton only fires on play/stop edges, so if Ableton was already playing when
+# TD's song mode changed (a section loop, TD opened late), the visuals stopped following.
+# exec_frame calls this every frame: while Ableton plays, the song scene is up and Mode is
+# show, snap back to following. Leaves other scenes and test/calibrate modes alone.
+def FollowWatch():
+	if not _synced() or _state()['mode'] == 'follow':
+		return
+	show = _show()
+	if op('null_ableton')['play'] < 0.5 or show.par.Mode.eval() != 'show':
+		return
+	pick = show.par.Scenepick.eval()
+	if pick == SONG_SCENE or pick.startswith('song_'):
+		AbletonPlay()

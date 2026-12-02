@@ -224,11 +224,12 @@ vec3 sceneWrapped(int i, vec2 q, float t) {
 }
 
 // ================================================================ "12:09 am"
-// One scene for the whole song. b = song position in bars (104 BPM, 4/4, 1 bar = 2.31 s).
-// Form: intro 0 | V1 8 | int 16 | V2 20 | int 28 | chorus 32 | int 40 | V3 48 | dawn 56
-//       | V4 60 | int 68 | final chorus 72 | ending 88..96
-// The dial is a container: everything stays inside radius R until V4's sunlight spills
-// past it, and the first "ahh" of the final chorus breaks it.
+// One scene for the whole song. b = position on a fixed 96-bar "design" timeline:
+//   intro 0 | V1 8 | int 16 | V2 20 | int 28 | chorus 32 | int 40 | V3 48 | dawn 56
+//   | V4 60 | int 68 | final chorus 72 | ending 88..96
+// song_control.py maps Ableton's locators onto these anchors, so each section stretches
+// to its real length. The dial is a container: everything stays inside radius R until
+// V4's sunlight fills the page and the final chorus burns it away.
 
 const float PI = 3.14159265;
 const float TAU = 6.2831853;
@@ -375,11 +376,6 @@ vec3 starLayer(vec2 q, float b, float t) {
     return c;
 }
 
-float arrowShape(vec2 p) {          // arrow pointing +y, ~1 unit tall (signed-ish distance)
-    float head = max(abs(p.x) * 1.6 + p.y - 0.5, 0.15 - p.y);
-    float shaft = max(abs(p.x) - 0.07, max(p.y - 0.2, -p.y - 0.5));
-    return min(head, shaft);
-}
 
 // one sketched arrow from a to b: a shaft plus two quick head strokes
 float sketchArrow(vec2 p, vec2 a, vec2 b, float w, float seed) {
