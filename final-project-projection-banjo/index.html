@@ -128,6 +128,10 @@
 				color: var(--muted);
 			}
 
+			header .callout {
+				text-align: left;
+			}
+
 			.flow {
 				counter-reset: step;
 				list-style: none;
@@ -181,6 +185,11 @@
 					Methods final. The two projects were built together: this
 					page covers how the tech works, and the Design Methods page
 					covers the song, the lyrics and the story the visuals tell.
+				</p>
+				<p class="callout">
+					A note on how this was made: a lot of the complicated
+					tracking work was handled with AI, working directly in the
+					TouchDesigner project through the TouchDesigner MCP server.
 				</p>
 				<p class="links">
 					<a
@@ -297,12 +306,16 @@
 				<h2 id="tracking">Tracking the Banjo</h2>
 				<p>
 					Before anything else, the system has to learn where the dots
-					are on the banjo. I hold it still, cover the two arm rest
-					dots, and capture the three rim dots (averaged over 30
-					frames). The head's center is the circle through those
-					three. Then I uncover everything and capture all seven. That
-					writes the layout file, and the banjo now has its own
-					coordinate system: x toward the arm rest, z out of the head.
+					are on the banjo, starting with which ones are on the rim. I
+					hold the banjo still, cover every dot except the three on
+					the rim, and capture them (averaged over 30 frames). That
+					records the triangle they make. Then I uncover everything
+					and capture all seven. The three dots that make the same
+					triangle are the rim, and the head's center is the circle
+					through them. That writes the layout file, and the banjo now
+					has its own coordinate system: z points out of the head, and
+					x points from the center toward the other four dots (their
+					average, flattened onto the head).
 				</p>
 				<p>Every frame after that:</p>
 				<ul>
@@ -316,13 +329,25 @@
 						the dot it was last time, or to the dot nearest where
 						the pose predicts it should be (within 4 cm). If
 						tracking was lost, it tries every assignment of blobs to
-						dots at once, fitting each with a batched Kabsch solve,
-						and keeps the one with the lowest error.
+						dots at once, fitting each with a
+						<a
+							href="https://en.wikipedia.org/wiki/Kabsch_algorithm"
+							target="_blank"
+							rel="noopener"
+							>batched Kabsch solve</a
+						>, and keeps the one with the lowest error.
 					</li>
 					<li>
-						Any fit worse than 1.5 cm RMS is thrown out and the last
-						good pose holds. I started at 1.2 cm, but that rejected
-						about 17% of frames.
+						Each fit gets an error score: place the dot layout at
+						the fitted pose, measure how far each dot lands from
+						where the camera saw it, then take the RMS (root mean
+						square: square the distances, average them, take the
+						square root). Squaring first means one badly placed dot
+						counts for more than several slightly-off ones, which is
+						what catches a wrong match. Any fit worse than 1.5 cm
+						RMS is thrown out and the last good pose holds. I
+						started at 1.2 cm, but that rejected about 17% of
+						frames.
 					</li>
 					<li>
 						The depth reading on the tape is about 1 cm noisy, but
@@ -350,7 +375,7 @@
 					<li>
 						Velocity prediction (about 60-100 ms) to hide the camera
 						and projector latency, so the picture doesn't trail
-						behind the head.
+						behind the head TOO much.
 					</li>
 					<li>
 						Single-frame jumps over 1.5 cm have to be confirmed by
@@ -389,9 +414,28 @@
 						measured once with ICP and saved.
 					</li>
 					<li>
-						A DLT solve (with Hartley normalization) gets a first
-						answer, then my own Levenberg-Marquardt refinement
-						cleans it up. I had to write my own because OpenCV's
+						A
+						<a
+							href="https://en.wikipedia.org/wiki/Direct_linear_transformation"
+							target="_blank"
+							rel="noopener"
+							>DLT solve</a
+						>
+						(with
+						<a
+							href="https://en.wikipedia.org/wiki/Eight-point_algorithm#Normalized_algorithm"
+							target="_blank"
+							rel="noopener"
+							>Hartley normalization</a
+						>) gets a first answer, then my own
+						<a
+							href="https://en.wikipedia.org/wiki/Levenberg%E2%80%93Marquardt_algorithm"
+							target="_blank"
+							rel="noopener"
+							>Levenberg-Marquardt</a
+						>
+						refinement cleans it up. I had to write my own because
+						OpenCV's
 						<code>calibrateCamera</code> rejects a principal point
 						outside the image, which is normal for a projector
 						because of lens shift.
@@ -585,10 +629,6 @@
 						check, so it retries until it gets a full frame.
 					</li>
 				</ul>
-
-				<h2 id="reflection">Reflection</h2>
-				<!-- TODO: after the 12/2 performance at Wild Provisions. How it held up in a new room, what tracking did under stage light, what I'd change. -->
-				<p class="muted">Coming after the performance on 12/2.</p>
 
 				<h2 id="source">Source</h2>
 				<ul>
