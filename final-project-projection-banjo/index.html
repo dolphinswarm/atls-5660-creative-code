@@ -467,8 +467,11 @@
 						the next frame.
 					</li>
 					<li>
-						When tracking drops, it holds the last pose for 0.6
-						seconds, then fades out instead of jumping.
+						When tracking drops, the picture stays at the last pose
+						until tracking comes back, instead of jumping or
+						disappearing. This "Hold Last Position" switch was added
+						after the show; turning it off brings back the old
+						behavior: hold for 0.6 seconds, then fade out.
 					</li>
 					<li>
 						A Simulate mode fakes a swaying banjo, so I could work
@@ -534,11 +537,13 @@
 					</li>
 				</ol>
 				<p>
-					The latest calibration used 25 dots with 3.2 px of error. A
+					The latest calibration, at Wild Provisions, used 20 dots
+					with 1.8 px of error, with the Autocal dots set to 20 px for
+					a lit room. A
 					<b>Check Calibration</b>
 					button flashes 6 dots and reports how far off the stored
-					calibration is. Before the last recalibration it reported 54
-					px; after, 5 px. As long as the camera and projector stay
+					calibration is. Before an earlier recalibration it reported
+					54 px; after, 5 px. As long as the camera and projector stay
 					bolted together and the zoom doesn't change, a new venue
 					doesn't need a recalibration. I just aim the rig.
 				</p>
@@ -818,7 +823,7 @@
 						hold the last pose instead of flickering.
 					</li>
 					<li>
-						Calibration is portable. The latest one landed at 3.2 px
+						Calibration is portable. The latest one landed at 1.8 px
 						of error, and as long as the camera and projector stay
 						bolted together, a new room only needs the rig aimed.
 					</li>

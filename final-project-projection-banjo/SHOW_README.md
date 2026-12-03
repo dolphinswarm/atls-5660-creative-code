@@ -10,7 +10,8 @@ feeds it.
   Audio Level CHOP + gain (defaults to TDAbleton abletonLevel1), Flame Lean,
   Afterglow trail, Trail Rise, Edge Feather, Video File.
 - **Tracking**: Simulate (fake swaying banjo, no hardware), Smoothing, Responsiveness,
-  Prediction ms, Hold When Lost, Fade Out, Head Size Trim.
+  Prediction ms, Hold Last Position (default on: stay put until tracking returns),
+  Hold When Lost, Fade Out (used when Hold Last Position is off), Head Size Trim.
 - **Projector**: Output W/H (default 1280x720), Projector Display #, Nudge px,
   Open / Close Projector Window.
 - **Calibrate**: Start, Auto-Capture When Still, Hold Still For, Capture / Skip / Undo,
