@@ -69,6 +69,26 @@
 				border-radius: var(--radius);
 			}
 
+			/* The show video is a portrait phone clip (864x1080), so cap its
+			   height instead of stretching it to the full column width. */
+			.writeup .live-video {
+				display: block;
+				width: auto;
+				max-width: 100%;
+				height: auto;
+				max-height: min(80vh, 720px);
+				margin: 1rem auto 0.35rem;
+				background-color: black;
+				border-radius: var(--radius);
+			}
+
+			.writeup .video-caption {
+				margin-top: 0;
+				text-align: center;
+				font-style: italic;
+				color: var(--muted);
+			}
+
 			.links {
 				display: flex;
 				flex-wrap: wrap;
@@ -696,7 +716,76 @@
 				</ul>
 
 				<h2 id="reflection">Reflection</h2>
-				<!-- TODO after the show: a paragraph on how the performance at Wild Provisions went. -->
+
+				<h3>The show</h3>
+				<video
+					class="live-video"
+					src="media/performance-live.mp4"
+					poster="media/performance-live.jpg"
+					width="864"
+					height="1080"
+					controls
+					preload="none"
+					playsinline
+					aria-label="Live performance of 12:09 am at Wild Provisions, with the visuals projected onto the banjo head"
+				></video>
+				<p class="video-caption">
+					The live performance at Wild Provisions on December 2,
+					filmed from the audience.
+				</p>
+				<p>
+					I performed "12:09 am" with the full rig at Wild Provisions.
+					I got through the song, got applause and a few compliments
+					after, and the venue was very accommodating, including
+					dimming the lights for me. The tech mostly held up, but the
+					projection broke every now and then, because the camera
+					ended up closer to me than it was in my room, where I'd
+					practiced. Treating the show as one last round of testing,
+					here's what it showed about the tech:
+				</p>
+				<ul>
+					<li>
+						<b>It's a LOT of equipment and setup.</b> An open mic
+						has its own vocal mics and speakers, but I'd still be
+						bringing a laptop, the projector, the Femto Bolt, the
+						foot pedal and the banjo, then calibrating all of it.
+						Even after setting up before my intro, there was still
+						about a minute of fiddling with the tech between the
+						intro and the first note, and setting up, calibrating
+						and tearing down took a WHILE. Not every venue will give
+						me that much time.
+					</li>
+					<li>
+						<b>It needs a dark room.</b> With the Magcubic's low
+						brightness, if a venue can't dim the lights, I can't do
+						the song.
+					</li>
+					<li>
+						<b>The tracking is temperamental.</b> If the camera
+						loses sight of the dots, the picture drops out. I've
+						made changes since the show to handle that better, and
+						I'm glad I got to test it live first. Getting the
+						alignment PERFECT is also hard: there's some spill off
+						the head you can see in the video.
+					</li>
+					<li>
+						<b>Thin lines don't read from the audience.</b> Even
+						after making the strokes heavier in run-throughs, the
+						Verse 2 word map and scribbles barely show up on the
+						head in the video. The bold scenes (the arrows, the
+						moon, the sunlit page, the fire) came through fine, so
+						anything that matters needs to be even bigger and bolder
+						than I thought.
+					</li>
+				</ul>
+				<p>
+					The song side of the show (and the rest of the Design
+					Methods reflection) is on the
+					<a
+						href="https://dolphinswarm.github.io/atls-5430-design-methods/week-12-final-sprint-1209-am/#reflection"
+						>Design Methods page</a
+					>.
+				</p>
 
 				<h3>Intents</h3>
 				<p>
@@ -783,7 +872,13 @@
 						taking the song clock with it, the pedal watchdog
 						skipping its checks, and the pedal switching banks.
 					</li>
-					<!-- TODO: anything that went wrong at the show. -->
+					<li>
+						At the show, the projection broke every now and then,
+						because the camera sat closer to me than it had in my
+						room, and the alignment spilled off the head in places.
+						It also took about a minute of fiddling between my intro
+						and the first note.
+					</li>
 					<li>
 						TDMCP is also on this list. Because it handled so much
 						of the complicated work, how much did I actually learn
