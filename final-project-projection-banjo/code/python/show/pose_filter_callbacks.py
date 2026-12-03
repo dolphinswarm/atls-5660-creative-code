@@ -4,7 +4,7 @@
 # it into something that looks good on stage:
 #   * One-Euro smoothing (low jitter when still, low lag when moving)
 #   * velocity prediction to hide camera + projector latency
-#   * hold-then-fade when tracking is lost
+#   * hold-then-fade when tracking is lost (or hold forever: Tracking page > Hold Last Position)
 #   * a Simulate mode that fakes a swaying banjo for testing with no hardware
 #
 # Input 0: select_pose  (tx ty tz rx ry rz valid ... from banjo_info)
@@ -181,6 +181,7 @@ def onCook(scriptOp):
     hold = float(show.par.Holdtime)
     fade = max(0.01, float(show.par.Fadetime))
     simulate = bool(show.par.Simulate)
+    holdlast = bool(show.par.Holdlast) if hasattr(show.par, 'Holdlast') else False
 
     # ---------- get a raw measurement (only when it's a NEW sample) ----------
     fresh, raw_p, raw_R = False, None, None
@@ -248,8 +249,8 @@ def onCook(scriptOp):
     tracking = 1.0 if age <= hold else 0.0
     if not _s['have']:
         visible = 0.0
-    elif age <= hold:
-        visible = 1.0
+    elif age <= hold or holdlast:
+        visible = 1.0           # Hold Last Position: stay on the last known pose until tracking returns
     else:
         visible = max(0.0, 1.0 - (age - hold) / fade)
 
